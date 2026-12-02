@@ -1,0 +1,1082 @@
+﻿<Window x:Class="DeskDock.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:DeskDock.Views"
+        Title="ZhuoNa 桌纳 设置"
+        Icon="pack://application:,,,/Assets/ZhuoNa.ico"
+        Width="820" Height="768"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="True"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        FontFamily="{DynamicResource FontBody}"
+        KeyDown="Window_KeyDown">
+
+    <!-- ============================================================
+         设置窗。
+
+         骨架：左栏是导航（收纳区列表 + 新建 + 全局设置），右栏是内容。
+         每页 = 标题 + 若干「小标题 + 白卡片」的组，控件一律右对齐。
+
+         行高 48、卡片圆角 12、组间距 20。
+         ============================================================ -->
+
+    <Window.Resources>
+
+        <!-- ===== 文字：只有三档 ===== -->
+        <Style x:Key="RowTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="RowCaption" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink3Brush}" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="TextWrapping" Value="NoWrap" />
+        </Style>
+
+        <Style x:Key="GroupLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink3Brush}" />
+            <Setter Property="Margin" Value="2,20,0,8" />
+        </Style>
+
+        <!-- 数值：等宽 + 定宽 + 右对齐（拖滑块时整行不会左右抖） -->
+        <Style x:Key="ValText" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{DynamicResource FontNum}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink2Brush}" />
+            <Setter Property="Width" Value="56" />
+            <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- ===== 卡片与行 ===== -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+        </Style>
+
+        <!-- 分隔线：左右各缩 16，和文字起点对齐 -->
+        <Style x:Key="Sep" TargetType="Border">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource LineBrush}" />
+            <Setter Property="Margin" Value="16,0,16,0" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+        </Style>
+
+        <!-- ===== 按钮 ===== -->
+        <Style x:Key="BtnInline" TargetType="Button" BasedOn="{StaticResource BtnSmGhost}">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="MinWidth" Value="52" />
+        </Style>
+
+        <!-- 需要一点体量的行内按钮（创建快捷方式之类） -->
+        <Style x:Key="BtnInlineOutline" TargetType="Button" BasedOn="{StaticResource BtnSmBase}">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="MinWidth" Value="52" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Line2Brush}" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource Ink3Brush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="BtnFooterGhost" TargetType="Button" BasedOn="{StaticResource BtnGhost}">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+
+        <Style x:Key="BtnFooterDanger" TargetType="Button" BasedOn="{StaticResource BtnFooterGhost}">
+            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 标题栏两个窗口按钮 -->
+        <Style x:Key="BtnWinIcon" TargetType="Button" BasedOn="{StaticResource BtnSmGhost}">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink3Brush}" />
+        </Style>
+
+        <Style x:Key="BtnWinClose" TargetType="Button" BasedOn="{StaticResource BtnWinIcon}">
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 改名后出现的「保存」 -->
+        <Style x:Key="BtnNameCommit" TargetType="Button" BasedOn="{StaticResource BtnSmBase}">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentInkBrush}" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- ===== 左栏导航 ===== -->
+        <Style x:Key="RailGlyph" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Width" Value="20" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
+        <!-- 导航条目的壳：按钮和单选钮共用同一套观感 -->
+        <Style x:Key="RailNavShell" TargetType="Button">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Margin" Value="0,0,0,2" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink2Brush}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" CornerRadius="8" Background="Transparent" Padding="8,0">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Surface2Brush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.86" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="RailNav" TargetType="RadioButton">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Margin" Value="0,0,0,2" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink2Brush}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="bd" CornerRadius="8" Background="Transparent" Padding="8,0">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Surface2Brush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource SelBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 新建：这一栏里最主要的动作，用浅强调底托着，不跟列表项混在一起 -->
+        <Style x:Key="RailCTA" TargetType="Button">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" CornerRadius="8" Padding="8,0"
+                                Background="{DynamicResource AccentSoftBrush}"
+                                BorderBrush="Transparent" BorderThickness="1">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource SurfaceBrush}" />
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.86" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ===== 其余 ===== -->
+        <Style x:Key="Chip" TargetType="Border">
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Line2Brush}" />
+        </Style>
+
+        <Style x:Key="ChipText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink3Brush}" />
+        </Style>
+
+        <!-- 恢复文件未生成时的提示：轻，但看得见 -->
+        <Style x:Key="BtnNudge" TargetType="Button">
+            <Setter Property="Height" Value="24" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink2Brush}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" CornerRadius="6" Padding="10,0"
+                                Background="{DynamicResource AccentSoftBrush}"
+                                BorderBrush="Transparent" BorderThickness="1">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse Width="5" Height="5" Fill="{DynamicResource AccentBrush}"
+                                         VerticalAlignment="Center" />
+                                <ContentPresenter Margin="6,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 底色色块 -->
+        <Style x:Key="Tint" TargetType="RadioButton">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid Margin="3">
+                            <Border x:Name="ring" CornerRadius="9" BorderThickness="2"
+                                    BorderBrush="Transparent" Margin="-3" />
+                            <Border x:Name="sw" CornerRadius="7"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{DynamicResource Line2Brush}" BorderThickness="1" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="ring" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="sw" Property="BorderBrush" Value="{DynamicResource Ink3Brush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SubPanel" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="Margin" Value="16,0,16,10" />
+        </Style>
+
+        <Style x:Key="BtnRecoveryOn" TargetType="Button" BasedOn="{StaticResource BtnSmBase}">
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentInkBrush}" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+    </Window.Resources>
+
+    <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="14"
+            BorderBrush="{DynamicResource Line2Brush}" BorderThickness="1">
+        <Grid x:Name="Root" SizeChanged="Root_SizeChanged">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="216" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ==================== 左栏 ==================== -->
+            <Grid Grid.Column="0" Background="{DynamicResource BgBrush}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="44" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- 品牌 + 拖动区 -->
+                <Grid Grid.Row="0" Background="Transparent"
+                      MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                        <!-- 品牌位直接用程序图标，和桌面快捷方式、任务栏是同一张图 -->
+                        <Image Width="18" Height="18" Source="/Assets/ZhuoNa.ico"
+                               RenderOptions.BitmapScalingMode="HighQuality" />
+                        <TextBlock Text="ZhuoNa 桌纳" FontSize="12.5" VerticalAlignment="Center"
+                                   Margin="8,0,0,0" Foreground="{DynamicResource InkBrush}" />
+                    </StackPanel>
+                </Grid>
+
+                <Button x:Name="NewDockBtn" Grid.Row="1" Margin="8,0,8,10"
+                        Style="{StaticResource RailCTA}"
+                        AutomationProperties.AutomationId="NewDock"
+                        Click="NewDock_Click" ToolTip="新建一个收纳区">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE710;" Style="{StaticResource RailGlyph}" />
+                        <TextBlock Grid.Column="1" Text="新建收纳区" FontSize="12.5"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+
+                <TextBlock Grid.Row="2" Text="收纳区" FontSize="11.5" Margin="16,4,16,6"
+                           Foreground="{DynamicResource Ink3Brush}" />
+
+                <Grid Grid.Row="3" Margin="8,0,8,0">
+                    <ListBox x:Name="DockList" Style="{StaticResource RailList}"
+                             AutomationProperties.AutomationId="DockList"
+                             AutomationProperties.Name="收纳区列表"
+                             SelectionChanged="DockList_SelectionChanged"
+                             PreviewMouseLeftButtonDown="DockList_PreviewMouseLeftButtonDown"
+                             PreviewMouseRightButtonDown="DockList_PreviewMouseRightButtonDown"
+                             MouseDoubleClick="DockList_MouseDoubleClick">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="&#xE71D;" Style="{StaticResource RailGlyph}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding DisplayName}" FontSize="12.5"
+                                               Margin="0,0,8,0" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Items.Count}"
+                                               FontFamily="{DynamicResource FontNum}" FontSize="10.5"
+                                               Foreground="{DynamicResource Ink3Brush}"
+                                               VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <TextBlock x:Name="RailEmpty" Visibility="Collapsed"
+                               Text="还没有收纳区&#x0a;点上面「新建收纳区」" FontSize="11.5"
+                               LineHeight="18" TextAlignment="Center" TextWrapping="Wrap"
+                               Margin="12,16,12,0"
+                               Foreground="{DynamicResource Ink3Brush}"
+                               HorizontalAlignment="Stretch" VerticalAlignment="Top" />
+                </Grid>
+
+                <StackPanel Grid.Row="4" Margin="8,0,8,10">
+                    <Border Height="1" Background="{DynamicResource LineBrush}" Margin="8,0,8,8" />
+
+                    <RadioButton x:Name="GlobalNav" Style="{StaticResource RailNav}"
+                                 AutomationProperties.AutomationId="GlobalNav"
+                                 AutomationProperties.Name="全局设置"
+                                 Checked="GlobalNav_Checked"
+                                 ToolTip="开机自启、恢复文件、桌面图标">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE713;" Style="{StaticResource RailGlyph}" />
+                            <TextBlock Text="全局设置" FontSize="12.5" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+            </Grid>
+
+            <!-- ==================== 右栏 ==================== -->
+            <Grid Grid.Column="1" Background="{DynamicResource SurfaceBrush}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="44" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- 窗口按钮 -->
+                <Grid Grid.Row="0" Background="Transparent"
+                      MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                                VerticalAlignment="Center" Margin="0,0,8,0">
+                        <Button Content="&#xE921;" Style="{StaticResource BtnWinIcon}"
+                                Click="Minimize_Click" ToolTip="最小化到托盘" />
+                        <Button Content="&#xE8BB;" Style="{StaticResource BtnWinClose}"
+                                Click="Close_Click" ToolTip="关闭" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- ===== 收纳区页：标题就是名字 ===== -->
+                <Grid x:Name="DockTitle" Grid.Row="1" Margin="24,2,24,4" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Grid Grid.Column="0">
+                            <TextBox x:Name="NameBox" Style="{StaticResource TitleInput}"
+                                     AutomationProperties.AutomationId="NameBox"
+                                     AutomationProperties.Name="收纳区名称"
+                                     Width="268" Height="34" FontSize="19"
+                                     MaxLength="24" Padding="0,0,4,0"
+                                     TextChanged="NameBox_TextChanged"
+                                     KeyDown="NameBox_KeyDown"
+                                     LostFocus="NameBox_LostFocus" />
+                            <TextBlock x:Name="NameHint" Text="未命名" IsHitTestVisible="False"
+                                       Margin="4,0,0,0" FontSize="19"
+                                       Foreground="{DynamicResource Ink3Brush}"
+                                       VerticalAlignment="Center" Visibility="Collapsed" />
+                        </Grid>
+
+                        <Button x:Name="NameCommit" Grid.Column="1" Content="保存"
+                                AutomationProperties.AutomationId="NameCommit"
+                                Style="{StaticResource BtnNameCommit}"
+                                VerticalAlignment="Center" Visibility="Collapsed"
+                                Click="NameCommit_Click"
+                                ToolTip="保存名称（回车也行）" />
+
+                        <Border x:Name="LockTag" Grid.Column="2" Visibility="Collapsed"
+                                Style="{StaticResource Chip}" HorizontalAlignment="Left"
+                                Margin="10,0,0,0">
+                            <TextBlock Text="已锁定" Style="{StaticResource ChipText}" />
+                        </Border>
+
+                        <Button x:Name="RecoveryNudge" Grid.Column="4" Visibility="Collapsed"
+                                AutomationProperties.AutomationId="RecoveryNudge"
+                                Style="{StaticResource BtnNudge}"
+                                Click="RecoveryNudge_Click"
+                                ToolTip="去生成恢复文件" />
+                    </Grid>
+
+                    <TextBlock x:Name="NameMsg" Grid.Row="1" Margin="1,2,0,0" FontSize="11"
+                               Visibility="Collapsed"
+                               Foreground="{DynamicResource DangerBrush}" />
+                </Grid>
+
+                <!-- ===== 全局页标题 ===== -->
+                <StackPanel x:Name="GlobalTitle" Grid.Row="1" Margin="24,6,24,4" Visibility="Collapsed">
+                    <TextBlock Text="全局设置" FontFamily="{DynamicResource FontHead}"
+                               FontSize="19" FontWeight="SemiBold"
+                               Foreground="{DynamicResource InkBrush}" />
+                </StackPanel>
+
+                <!-- ===== 收纳区页内容 ===== -->
+                <ScrollViewer x:Name="DockScroll" Grid.Row="2" Visibility="Collapsed"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="24,8,24,14">
+
+                        <!-- 实时预览 -->
+                        <Border Height="96" CornerRadius="12" ClipToBounds="True"
+                                BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                            <Grid>
+                                <Border CornerRadius="11">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#A9C4D8" Offset="0" />
+                                            <GradientStop Color="#93B2C9" Offset="0.55" />
+                                            <GradientStop Color="#8FAFC6" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <local:DockPreview x:Name="PreviewPanel" />
+                                <Border Background="#D9FFFFFF" CornerRadius="5" Padding="7,2"
+                                        HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8"
+                                        IsHitTestVisible="False">
+                                    <TextBlock Text="预览" FontSize="9.5" Foreground="#3B4550" />
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <!-- ===== 布局 ===== -->
+                        <TextBlock Text="布局" Style="{StaticResource GroupLabel}" Margin="2,16,0,8" />
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+
+                                <Grid MinHeight="48">
+                                    <Grid Margin="16,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="每行数量" Style="{StaticResource RowTitle}" />
+                                        <!-- 上限放到 18 之后分段按钮排不下了（18 个挤在 560px 里会互相压），
+                                             改用滑块，和下面「图标大小」同一套操作。 -->
+                                        <Slider x:Name="ColSlider" Grid.Column="1" Margin="20,0,12,0"
+                                                Minimum="1" Maximum="18"
+                                                TickFrequency="1" IsSnapToTickEnabled="True"
+                                                SmallChange="1" LargeChange="4"
+                                                VerticalAlignment="Center"
+                                                ValueChanged="ColSlider_ValueChanged" />
+                                        <TextBlock x:Name="ColValue" Grid.Column="2"
+                                                   Style="{StaticResource ValText}" />
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}" />
+                                </Grid>
+
+                                <Grid MinHeight="48">
+                                    <Grid Margin="16,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="图标大小" Style="{StaticResource RowTitle}" />
+                                        <Slider x:Name="IconSlider" Grid.Column="1" Margin="20,0,12,0"
+                                                Minimum="36" Maximum="128"
+                                                TickFrequency="4" IsSnapToTickEnabled="True"
+                                                SmallChange="4" LargeChange="12"
+                                                VerticalAlignment="Center"
+                                                ValueChanged="IconSlider_ValueChanged" />
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal"
+                                                    VerticalAlignment="Center">
+                                            <TextBlock x:Name="IconValue" Style="{StaticResource ValText}" />
+                                            <Button Content="同步到所有" Tag="icon"
+                                                    Style="{StaticResource BtnInline}" Margin="10,0,0,0"
+                                                    Click="SyncToAll_Click" ToolTip="把这个图标大小套用到所有收纳区" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Grid>
+
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ===== 外观 ===== -->
+                        <TextBlock Text="外观" Style="{StaticResource GroupLabel}" Margin="2,16,0,8" />
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+
+                                <Grid>
+                                    <StackPanel>
+                                        <Grid MinHeight="48">
+                                            <Grid Margin="16,0">
+                                                <TextBlock Text="底色" Style="{StaticResource RowTitle}" />
+                                                <StackPanel x:Name="TintPanel" Orientation="Horizontal"
+                                                            HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                    <RadioButton Tag="#FFFFFF" GroupName="Tint" Background="#FFFFFF"
+                                                                 Style="{StaticResource Tint}" Checked="Tint_Checked"
+                                                                 ToolTip="白" />
+                                                    <RadioButton Tag="#F1EFE6" GroupName="Tint" Background="#F1EFE6"
+                                                                 Style="{StaticResource Tint}" Checked="Tint_Checked"
+                                                                 ToolTip="米色" />
+                                                    <RadioButton Tag="#DEE8F0" GroupName="Tint" Background="#DEE8F0"
+                                                                 Style="{StaticResource Tint}" Checked="Tint_Checked"
+                                                                 ToolTip="雾蓝" />
+                                                    <RadioButton Tag="#E4EFE8" GroupName="Tint" Background="#E4EFE8"
+                                                                 Style="{StaticResource Tint}" Checked="Tint_Checked"
+                                                                 ToolTip="浅绿" />
+                                                    <RadioButton Tag="#262C34" GroupName="Tint" Background="#262C34"
+                                                                 Style="{StaticResource Tint}" Checked="Tint_Checked"
+                                                                 ToolTip="深灰" />
+                                                    <TextBlock x:Name="ColorValue" Style="{StaticResource ValText}"
+                                                               Width="58" Margin="4,0,10,0" />
+                                                    <Button x:Name="RgbToggle" Content="自定义 ⌄"
+                                                            AutomationProperties.AutomationId="RgbToggle"
+                                                            Style="{StaticResource BtnInline}"
+                                                            Click="RgbToggle_Click" ToolTip="微调 R / G / B" />
+                                                    <Button Content="同步到所有" Tag="color"
+                                                            Style="{StaticResource BtnInline}" Margin="6,0,0,0"
+                                                            Click="SyncToAll_Click"
+                                                            ToolTip="把这个底色套用到所有收纳区" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Grid>
+
+                                        <!-- RGB 微调 -->
+                                        <Border x:Name="RgbPanel" Style="{StaticResource SubPanel}"
+                                                Visibility="Collapsed">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <TextBlock Text="R" DockPanel.Dock="Left" Width="12"
+                                                               FontFamily="{DynamicResource FontNum}" FontSize="11"
+                                                               Foreground="{DynamicResource Ink3Brush}"
+                                                               VerticalAlignment="Center" />
+                                                    <TextBlock x:Name="RValue" DockPanel.Dock="Right"
+                                                               Style="{StaticResource ValText}" Width="30"
+                                                               FontSize="11" Margin="8,0,0,0" />
+                                                    <Slider x:Name="RSlider" Minimum="0" Maximum="255"
+                                                            IsSnapToTickEnabled="True" TickFrequency="1"
+                                                            SmallChange="1" LargeChange="16"
+                                                            VerticalAlignment="Center"
+                                                            ValueChanged="RgbSlider_ValueChanged" />
+                                                </DockPanel>
+                                                <DockPanel Margin="0,4,0,0">
+                                                    <TextBlock Text="G" DockPanel.Dock="Left" Width="12"
+                                                               FontFamily="{DynamicResource FontNum}" FontSize="11"
+                                                               Foreground="{DynamicResource Ink3Brush}"
+                                                               VerticalAlignment="Center" />
+                                                    <TextBlock x:Name="GValue" DockPanel.Dock="Right"
+                                                               Style="{StaticResource ValText}" Width="30"
+                                                               FontSize="11" Margin="8,0,0,0" />
+                                                    <Slider x:Name="GSlider" Minimum="0" Maximum="255"
+                                                            IsSnapToTickEnabled="True" TickFrequency="1"
+                                                            SmallChange="1" LargeChange="16"
+                                                            VerticalAlignment="Center"
+                                                            ValueChanged="RgbSlider_ValueChanged" />
+                                                </DockPanel>
+                                                <DockPanel Margin="0,4,0,0">
+                                                    <TextBlock Text="B" DockPanel.Dock="Left" Width="12"
+                                                               FontFamily="{DynamicResource FontNum}" FontSize="11"
+                                                               Foreground="{DynamicResource Ink3Brush}"
+                                                               VerticalAlignment="Center" />
+                                                    <TextBlock x:Name="BValue" DockPanel.Dock="Right"
+                                                               Style="{StaticResource ValText}" Width="30"
+                                                               FontSize="11" Margin="8,0,0,0" />
+                                                    <Slider x:Name="BSlider" Minimum="0" Maximum="255"
+                                                            IsSnapToTickEnabled="True" TickFrequency="1"
+                                                            SmallChange="1" LargeChange="16"
+                                                            VerticalAlignment="Center"
+                                                            ValueChanged="RgbSlider_ValueChanged" />
+                                                </DockPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                    <Border Style="{StaticResource Sep}" />
+                                </Grid>
+
+                                <Grid MinHeight="48">
+                                    <Grid Margin="16,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="不透明度" Style="{StaticResource RowTitle}" />
+                                        <Slider x:Name="OpacitySlider" Grid.Column="1" Margin="20,0,12,0"
+                                                Minimum="0" Maximum="100"
+                                                TickFrequency="1" IsSnapToTickEnabled="True"
+                                                SmallChange="1" LargeChange="10"
+                                                VerticalAlignment="Center"
+                                                ValueChanged="OpacitySlider_ValueChanged" />
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal"
+                                                    VerticalAlignment="Center">
+                                            <TextBlock x:Name="OpacityValue" Style="{StaticResource ValText}" />
+                                            <Button Content="同步到所有" Tag="opacity"
+                                                    Style="{StaticResource BtnInline}" Margin="10,0,0,0"
+                                                    Click="SyncToAll_Click" ToolTip="把这个不透明度套用到所有收纳区" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}" />
+                                </Grid>
+
+                                <Grid MinHeight="48">
+                                    <Grid Margin="16,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="圆角" Style="{StaticResource RowTitle}" />
+                                        <Slider x:Name="RadiusSlider" Grid.Column="1" Margin="20,0,12,0"
+                                                Minimum="0" Maximum="40"
+                                                TickFrequency="1" IsSnapToTickEnabled="True"
+                                                SmallChange="1" LargeChange="5"
+                                                VerticalAlignment="Center"
+                                                ValueChanged="RadiusSlider_ValueChanged" />
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal"
+                                                    VerticalAlignment="Center">
+                                            <TextBlock x:Name="RadiusValue" Style="{StaticResource ValText}" />
+                                            <Button Content="同步到所有" Tag="radius"
+                                                    Style="{StaticResource BtnInline}" Margin="10,0,0,0"
+                                                    Click="SyncToAll_Click" ToolTip="把这个圆角套用到所有收纳区" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Grid>
+
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ===== 行为 ===== -->
+                        <TextBlock Text="行为" Style="{StaticResource GroupLabel}" Margin="2,16,0,8" />
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+
+                                <Grid MinHeight="48">
+                                    <Grid Margin="16,0">
+                                        <TextBlock Text="锁定位置" Style="{StaticResource RowTitle}" />
+                                        <ToggleButton x:Name="LockSwitch" HorizontalAlignment="Right"
+                                                      VerticalAlignment="Center"
+                                                      AutomationProperties.AutomationId="LockSwitch"
+                                                      AutomationProperties.Name="锁定位置"
+                                                      Style="{StaticResource Switch}"
+                                                      Checked="LockSwitch_Changed"
+                                                      Unchecked="LockSwitch_Changed"
+                                                      ToolTip="拖不动，防误碰" />
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}" />
+                                </Grid>
+
+                                <Grid MinHeight="48">
+                                    <Grid Margin="16,0">
+                                        <TextBlock Text="显示名称" Style="{StaticResource RowTitle}" />
+                                        <ToggleButton x:Name="TitleSwitch" HorizontalAlignment="Right"
+                                                      VerticalAlignment="Center"
+                                                      AutomationProperties.AutomationId="TitleSwitch"
+                                                      AutomationProperties.Name="显示名称"
+                                                      Style="{StaticResource Switch}"
+                                                      Checked="TitleSwitch_Changed"
+                                                      Unchecked="TitleSwitch_Changed"
+                                                      ToolTip="在面板顶部显示名字" />
+                                    </Grid>
+                                </Grid>
+
+                            </StackPanel>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ===== 全局页内容 ===== -->
+                <ScrollViewer x:Name="GlobalScroll" Grid.Row="2" Visibility="Collapsed"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="24,8,24,14">
+
+                        <!-- ===== 数据与恢复 ===== -->
+                        <TextBlock Text="数据与恢复" Style="{StaticResource GroupLabel}" Margin="2,0,0,8" />
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+
+                                <Grid MinHeight="56">
+                                    <Grid Margin="16,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <TextBlock Text="恢复文件" Style="{StaticResource RowTitle}" />
+                                            <TextBlock x:Name="RecoveryNote" Text="检查中…"
+                                                       Style="{StaticResource RowCaption}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                                    VerticalAlignment="Center">
+                                            <Button x:Name="RecoveryView" Content="查看"
+                                                    Style="{StaticResource BtnInline}" Visibility="Collapsed"
+                                                    Margin="0,0,6,0" Click="RevealCmd_Click"
+                                                    ToolTip="在资源管理器里定位到这个文件" />
+                                            <Button x:Name="RecoveryBtn" Content="生成"
+                                                    AutomationProperties.AutomationId="RecoveryBtn"
+                                                    Style="{StaticResource BtnRecoveryOn}"
+                                                    Click="MakeRecoveryCmd_Click"
+                                                    ToolTip="生成一个脚本：程序打不开时，双击它就能把图标放回桌面" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}" />
+                                </Grid>
+
+                                <Grid MinHeight="56">
+                                    <Grid Margin="16,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <TextBlock Text="数据目录" Style="{StaticResource RowTitle}" />
+                                            <TextBlock x:Name="DataDirText" Style="{StaticResource RowCaption}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="打开" Style="{StaticResource BtnInline}"
+                                                VerticalAlignment="Center" Click="OpenDataFolder_Click"
+                                                ToolTip="配置文件和收纳区里的东西都在这里" />
+                                    </Grid>
+                                </Grid>
+
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ===== 桌面 ===== -->
+                        <TextBlock Text="桌面" Style="{StaticResource GroupLabel}" Margin="2,16,0,8" />
+                        <Border Style="{StaticResource Card}">
+                            <Grid MinHeight="56">
+                                <Grid Margin="16,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="桌面图标" Style="{StaticResource RowTitle}" />
+                                        <TextBlock x:Name="ShortcutState" Style="{StaticResource RowCaption}" />
+                                    </StackPanel>
+                                    <Button x:Name="ShortcutBtn" Grid.Column="1"
+                                            AutomationProperties.AutomationId="ShortcutBtn"
+                                            Style="{StaticResource BtnInlineOutline}"
+                                            VerticalAlignment="Center" Click="Shortcut_Click"
+                                            ToolTip="在桌面上放一个 ZhuoNa 的快捷方式" />
+                                </Grid>
+                            </Grid>
+                        </Border>
+
+                        <!-- ===== 外观 ===== -->
+                        <TextBlock Text="外观" Style="{StaticResource GroupLabel}" Margin="2,16,0,8" />
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <Grid MinHeight="48">
+                                    <Grid Margin="16,0">
+                                        <TextBlock Text="隐藏所有收纳区名字" Style="{StaticResource RowTitle}"
+                                                   ToolTip="桌面上只留面板和图标，不显示名称" />
+                                        <ToggleButton x:Name="HideTitlesSwitch" HorizontalAlignment="Right"
+                                                      VerticalAlignment="Center"
+                                                      AutomationProperties.AutomationId="HideTitlesSwitch"
+                                                      AutomationProperties.Name="隐藏所有收纳区名字"
+                                                      Style="{StaticResource Switch}"
+                                                      Checked="HideTitlesSwitch_Changed"
+                                                      Unchecked="HideTitlesSwitch_Changed" />
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}" />
+                                </Grid>
+
+                                <!-- 全局间距：动一下，所有收纳区的宽高一起变 -->
+                                <Grid MinHeight="48">
+                                    <Grid Margin="16,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="图标左右间距" Style="{StaticResource RowTitle}"
+                                                   ToolTip="所有收纳区共用。调大=面板变宽，图标之间更松" />
+                                        <Slider x:Name="GapXSlider" Grid.Column="1" Margin="20,0,12,0"
+                                                Minimum="8" Maximum="48"
+                                                TickFrequency="1" IsSnapToTickEnabled="True"
+                                                SmallChange="1" LargeChange="6"
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.AutomationId="GapXSlider"
+                                                ValueChanged="GapSlider_ValueChanged" />
+                                        <TextBlock x:Name="GapXValue" Grid.Column="2"
+                                                   Style="{StaticResource ValText}" />
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}" />
+                                </Grid>
+
+                                <Grid MinHeight="48">
+                                    <Grid Margin="16,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="图标上下间距" Style="{StaticResource RowTitle}"
+                                                   ToolTip="所有收纳区共用。调大=面板变高，行与行更松" />
+                                        <Slider x:Name="GapYSlider" Grid.Column="1" Margin="20,0,12,0"
+                                                Minimum="12" Maximum="40"
+                                                TickFrequency="1" IsSnapToTickEnabled="True"
+                                                SmallChange="1" LargeChange="5"
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.AutomationId="GapYSlider"
+                                                ValueChanged="GapSlider_ValueChanged" />
+                                        <TextBlock x:Name="GapYValue" Grid.Column="2"
+                                                   Style="{StaticResource ValText}" />
+                                    </Grid>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ===== 程序 ===== -->
+                        <TextBlock Text="程序" Style="{StaticResource GroupLabel}" Margin="2,16,0,8" />
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+
+                                <Grid MinHeight="48">
+                                    <Grid Margin="16,0">
+                                        <TextBlock Text="开机自启" Style="{StaticResource RowTitle}" />
+                                        <ToggleButton x:Name="AutoStartSwitch" HorizontalAlignment="Right"
+                                                      VerticalAlignment="Center"
+                                                      AutomationProperties.AutomationId="AutoStartSwitch"
+                                                      AutomationProperties.Name="开机自启"
+                                                      Style="{StaticResource Switch}"
+                                                      PreviewMouseLeftButtonDown="AutoStartSwitch_PreviewMouseLeftButtonDown"
+                                                      Checked="AutoStartSwitch_Changed"
+                                                      Unchecked="AutoStartSwitch_Changed"
+                                                      ToolTip="开机后自动运行" />
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}" />
+                                </Grid>
+
+                                <Grid MinHeight="48">
+                                    <Grid Margin="16,0">
+                                        <TextBlock Text="解散时" Style="{StaticResource RowTitle}"
+                                                   ToolTip="解散收纳区时，里面的快捷方式放回哪里" />
+                                        <Border Style="{StaticResource SegGroup}"
+                                                HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <StackPanel x:Name="RestoreSeg" Orientation="Horizontal">
+                                                <RadioButton Content="每次询问" Tag="0" GroupName="Restore"
+                                                             AutomationProperties.AutomationId="RestoreAsk"
+                                                             Style="{StaticResource SegBtn}" Checked="RestoreSeg_Checked" />
+                                                <RadioButton Content="放回原处" Tag="1" GroupName="Restore"
+                                                             AutomationProperties.AutomationId="RestoreOrigin"
+                                                             Style="{StaticResource SegBtn}" Checked="RestoreSeg_Checked" />
+                                                <RadioButton Content="放到桌面" Tag="2" GroupName="Restore"
+                                                             AutomationProperties.AutomationId="RestoreDesktop"
+                                                             Style="{StaticResource SegBtn}" Checked="RestoreSeg_Checked" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}" />
+                                </Grid>
+
+                                <Grid MinHeight="48">
+                                    <Grid Margin="16,0">
+                                        <TextBlock Text="版本" Style="{StaticResource RowTitle}" />
+                                        <TextBlock x:Name="VersionText" HorizontalAlignment="Right"
+                                                   Style="{StaticResource ValText}" Width="Auto" />
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}" />
+                                </Grid>
+
+                                <!-- 版权：一行注脚，不占一整行的高度。
+                                     文字从 exe 的 AssemblyCopyright 读，和「属性 → 详细信息」一致。 -->
+                                <Grid MinHeight="34">
+                                    <Grid Margin="16,0">
+                                        <TextBlock x:Name="CopyrightText" Style="{StaticResource RowCaption}"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Border Style="{StaticResource Sep}" />
+                                </Grid>
+
+                                <Grid MinHeight="56">
+                                    <Grid Margin="16,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <TextBlock Text="程序位置" Style="{StaticResource RowTitle}" />
+                                            <TextBlock x:Name="ExePathText" Style="{StaticResource RowCaption}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="打开" Style="{StaticResource BtnInline}"
+                                                VerticalAlignment="Center" Click="OpenExeFolder_Click"
+                                                ToolTip="打开程序所在的文件夹" />
+                                    </Grid>
+                                </Grid>
+
+                            </StackPanel>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ===== 空状态 ===== -->
+                <Grid x:Name="EmptyPane" Grid.Row="2" Visibility="Collapsed">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="320">
+                        <Border Width="56" Height="56" CornerRadius="16" HorizontalAlignment="Center"
+                                Background="{DynamicResource Surface2Brush}">
+                            <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Ink3Brush}" />
+                        </Border>
+                        <TextBlock Text="还没有收纳区" FontSize="15" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" Margin="0,14,0,0"
+                                   Foreground="{DynamicResource InkBrush}" />
+                        <TextBlock Text="把桌面上的程序收进来。"
+                                   FontSize="11.5" TextAlignment="Center"
+                                   Margin="0,6,0,0" Foreground="{DynamicResource Ink3Brush}" />
+                        <Button Content="新建收纳区" Style="{StaticResource BtnPrimary}" Width="112"
+                                HorizontalAlignment="Center" Margin="0,18,0,0" Click="NewDock_Click" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- ===== 页脚：两页共用 ===== -->
+                <Border Grid.Row="3" Height="56" Padding="24,0,16,0"
+                        Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0">
+                    <Grid>
+                        <StackPanel x:Name="DockActions" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="解散收纳区" Style="{StaticResource BtnFooterDanger}"
+                                    AutomationProperties.AutomationId="DeleteDock"
+                                    Click="DeleteDock_Click"
+                                    ToolTip="解散时会先问一次：里面的快捷方式放回原处，还是摊到桌面" />
+                            <!-- 「添加程序…」收起来了：那个按钮要弹文件对话框、每次都要枚举一遍
+                                 图标规格，点一下要等；而面板本来就是拖拽接收的，直接拖更快。
+                                 这里只留一句话指路，替换掉按钮原本占的位置。 -->
+                            <TextBlock Text="请将程序/文件快捷方式拖动到收纳区框内"
+                                       Margin="12,0,0,0" FontSize="11.5"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Ink3Brush}"
+                                       ToolTip="直接把桌面上的快捷方式拖进收纳区面板即可，支持多选一起拖" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                                    VerticalAlignment="Center">
+                            <TextBlock x:Name="FlashText" Opacity="0" FontSize="11.5"
+                                       VerticalAlignment="Center" Margin="0,0,14,0"
+                                       Foreground="{DynamicResource Ink3Brush}" />
+                            <Button x:Name="ResetBtn" Content="恢复默认" Style="{StaticResource BtnFooterGhost}"
+                                    AutomationProperties.AutomationId="ResetDefaults"
+                                    Margin="0,0,8,0" Click="ResetDefaults_Click"
+                                    ToolTip="外观参数回到出厂值，名称和里面的程序不动" />
+                            <Button Content="完成" Style="{StaticResource BtnPrimary}"
+                                    AutomationProperties.AutomationId="Done"
+                                    Width="80" Click="Close_Click" ToolTip="关闭（Esc 也行）" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

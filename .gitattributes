@@ -1,0 +1,14 @@
+# 让 git 自己判断哪些是文本、哪些是二进制。
+# 不强制 eol：这是个 Windows 桌面项目，源码本来就是 CRLF，Linux 上编译 WPF 也不可能，
+# 强行转成 LF 只会让 Windows 编辑器每次保存都产生「全文件改动」的假 diff。
+* text=auto
+
+# 二进制：不要尝试做行尾转换或文本 diff
+*.ico binary
+*.png binary
+*.jpg binary
+
+# 这些必须是 CRLF，否则 cmd / PowerShell 里的多行语法会坏
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

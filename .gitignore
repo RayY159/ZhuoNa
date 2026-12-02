@@ -1,0 +1,28 @@
+# ---- 构建产物 ----
+bin/
+obj/
+publish/
+
+# 发布包（走 Releases / 网盘，不进仓库）
+dist/
+*.zip
+
+# ---- 编辑器 / IDE ----
+.vs/
+*.user
+*.suo
+*.userprefs
+
+# ---- 本地运行痕迹 ----
+# 程序的配置、日志、图标缓存都在 %USERPROFILE%\ZhuoNa 和 %LOCALAPPDATA%\ZhuoNa，
+# 本来就不在仓库里。这里防的是有人把调试输出、临时截图丢在源码旁边。
+*.log
+*.tmp
+
+# ---- 本地开发记录（只在作者机器上，不随仓库发布）----
+docs/DESIGN.md
+
+# ---- AI 工作区（不属于本工程）----
+# 若整个工作区被当成仓库根，这条能挡住 .workbuddy 被提交；
+# 正常情况下仓库根就是这个文件夹，它本来就在外面。
+.workbuddy/

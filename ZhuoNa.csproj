@@ -1,0 +1,53 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>ZhuoNa</AssemblyName>
+    <RootNamespace>DeskDock</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- 图标同时进三个地方：exe 的资源（资源管理器/桌面快捷方式的默认脸）、
+         窗口的任务栏图标、以及设置窗里的品牌位。 -->
+    <ApplicationIcon>Assets\ZhuoNa.ico</ApplicationIcon>
+    <PlatformTarget>x64</PlatformTarget>
+    <Version>1.6.0</Version>
+    <Product>ZhuoNa 桌纳</Product>
+    <AssemblyTitle>ZhuoNa 桌纳</AssemblyTitle>
+    <!-- 版权进 exe 的资源：资源管理器「属性 → 详细信息」里的那一行就是它。
+         设置窗的关于行也读这个字段，两处不会对不上。 -->
+    <Company>Ray.Yin</Company>
+    <Authors>Ray.Yin</Authors>
+    <Copyright>© 2026 Ray.Yin</Copyright>
+    <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+    <!-- DPI 感知写在 app.manifest 里（WPF 只认清单，不认 SetHighDpiMode）。
+         WinForms 自带的分析器会提示改用 ApplicationHighDpiMode，那条建议
+         只对 WinForms 主程序有效，这里按 WPF 的路子走，关掉这条提示。 -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+
+    <!-- 自带运行时：新机器上不要再弹「You must install .NET Desktop Runtime」。
+         换成框架依赖发布时，一台没装 .NET 8 桌面运行时的电脑根本打不开，
+         而 ZhuoNa 的用户不会为了一个桌面小工具去装 200MB 的运行时。
+         代价是 exe 从 0.7MB 变成 60MB 上下，换来的是「拷过去双击就能用」。 -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- 原生库也塞进单文件，否则 exe 旁边又会散落一堆 .dll -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- 单文件自带压缩，体积能砍掉一半多；启动时解压到内存，实测几乎无感 -->
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- WPF 不支持裁剪，硬开会在运行期炸（XAML 反射找不到类型），这里明确关掉 -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <PublishReadyToRun>false</PublishReadyToRun>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 打成 WPF 资源，窗口才能用 pack URI 引用同一张图（不再各画一遍） -->
+    <Resource Include="Assets\ZhuoNa.ico" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,113 @@
+<ContextMenu x:Class="DeskDock.Views.TrayMenu"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{DynamicResource FontBody}"
+             UseLayoutRounding="True"
+             SnapsToDevicePixels="True"
+             TextOptions.TextFormattingMode="Display"
+             HasDropShadow="False"
+             StaysOpen="False">
+
+    <!-- 托盘右键菜单。
+         为什么用 WPF 而不是 WinForms 的 ContextMenuStrip：
+         那一套在这台机器上第一次创建要 2.7 秒（ToolStrip 的主题 / 字体 / 渲染器
+         全在 UI 线程上初始化），而托盘图标是开机后几秒内最可能被点的东西。
+         顺带也统一了长相：令牌、圆角、1px 线，和设置窗是同一套。 -->
+
+    <ContextMenu.Resources>
+
+        <Style x:Key="TrayItem" TargetType="MenuItem">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="bd" Background="Transparent" CornerRadius="6"
+                                Padding="8,0,10,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <!-- 勾：左侧留一列，未勾选时也占位，标签才对得齐 -->
+                                <Path x:Name="check" Data="M0,4.2 L3.2,7.6 L9.2,1"
+                                      Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.7"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round"
+                                      VerticalAlignment="Center" HorizontalAlignment="Left"
+                                      Visibility="Collapsed" />
+
+                                <ContentPresenter Grid.Column="1" ContentSource="Header"
+                                                  VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="bd" Property="Background"
+                                        Value="{DynamicResource Surface2Brush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="check" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="{DynamicResource Ink3Brush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="TraySep" TargetType="Separator">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Separator">
+                        <Border Height="1" Background="{DynamicResource LineBrush}"
+                                Margin="8,5,8,5" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+    </ContextMenu.Resources>
+
+    <ContextMenu.Template>
+        <ControlTemplate TargetType="ContextMenu">
+            <Border Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource Line2Brush}" BorderThickness="1"
+                    CornerRadius="10" Padding="5" MinWidth="200">
+                <StackPanel IsItemsHost="True"
+                            KeyboardNavigation.DirectionalNavigation="Cycle" />
+            </Border>
+        </ControlTemplate>
+    </ContextMenu.Template>
+
+    <MenuItem Header="新建收纳区" Style="{StaticResource TrayItem}" Click="NewDock_Click" />
+
+    <MenuItem Header="全部设置…" Style="{StaticResource TrayItem}" Click="Settings_Click" />
+
+    <!-- 收进来的东西到底在哪 —— 与其让用户猜，不如直接给他打开。
+         也方便他自己备份 / 换电脑时整个文件夹拷走。 -->
+    <MenuItem Header="打开收纳区文件夹" Style="{StaticResource TrayItem}" Click="OpenStore_Click" />
+
+    <!-- 「一键找回」脚本不放在 exe 旁边（写不进 Program Files，也没人会去翻程序目录），
+         改成让用户自己挑地方。 -->
+    <MenuItem Header="生成一键找回文件…" Style="{StaticResource TrayItem}" Click="Recovery_Click" />
+
+    <Separator Style="{StaticResource TraySep}" />
+
+    <MenuItem x:Name="LockItem" Header="锁定所有收纳区" IsCheckable="True"
+              Style="{StaticResource TrayItem}" Click="LockAll_Click" />
+
+    <MenuItem x:Name="StartItem" Header="开机自动启动" IsCheckable="True"
+              Style="{StaticResource TrayItem}" Click="AutoStart_Click" />
+
+    <Separator Style="{StaticResource TraySep}" />
+
+    <MenuItem Header="刷新全部图标" Style="{StaticResource TrayItem}" Click="Refresh_Click" />
+
+    <MenuItem Header="退出" Style="{StaticResource TrayItem}" Click="Quit_Click" />
+
+</ContextMenu>

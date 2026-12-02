@@ -1,0 +1,121 @@
+﻿<Window x:Class="DeskDock.Views.DockWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ZhuoNa 桌纳"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        ResizeMode="NoResize"
+        WindowStartupLocation="Manual"
+        AllowDrop="True"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        FontFamily="Microsoft YaHei UI">
+
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition x:Name="TitleRow" Height="22" />
+        </Grid.RowDefinitions>
+
+        <!-- 面板本体：窗口尺寸即面板尺寸，不预留任何投影留白 -->
+        <Border x:Name="Panel" Margin="0" CornerRadius="20"
+                MouseEnter="Panel_MouseEnter" MouseLeave="Panel_MouseLeave">
+            <Grid>
+                <!-- 半透明渐变底：同一色相 10% 明暗过渡 -->
+                <Border x:Name="PanelBg" CornerRadius="20" />
+
+                <!-- 左上高光：磨砂质感，56% 处收干净 -->
+                <Border x:Name="PanelSheen" CornerRadius="20" IsHitTestVisible="False" />
+
+                <!-- 1px 描边：整个面板唯一的边界，替代阴影 -->
+                <Border x:Name="PanelEdge" CornerRadius="20" BorderThickness="1"
+                        BorderBrush="#33FFFFFF" IsHitTestVisible="False" />
+
+                <Grid VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <Grid x:Name="ItemGrid" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                    <TextBlock x:Name="EmptyHint"
+                               Text="把快捷方式拖到这里"
+                               FontSize="12"
+                               Foreground="#B0FFFFFF"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               IsHitTestVisible="False" />
+                </Grid>
+
+                <!-- 拖动经过时的接收态：只描一圈白色细虚线，不铺任何底色。
+                     绿色在深色壁纸上几乎看不见，浅色壁纸上又不够「亮」——
+                     白色在两种壁纸上都能看清，而且 1px 就够：再粗就像给面板套了个框。
+                     底色完全不动，面板还是原来那个面板。 -->
+                <Rectangle x:Name="DropOverlay" RadiusX="20" RadiusY="20"
+                           Stroke="#FFFFFF" StrokeThickness="1"
+                           StrokeDashArray="3 3" StrokeDashCap="Round"
+                           Fill="Transparent" IsHitTestVisible="False"
+                           Visibility="Collapsed" />
+
+                <!-- 拖着「文件夹」经过时才出现的一句话。
+                     文件拖进来是「搬走」，文件夹拖进来只是「建个入口」——
+                     这两件事的结果完全相反（桌面上的文件夹还在），
+                     不提前说一句，用户会以为文件夹被搬走了，然后去原处找。
+                     只在文件夹时出现，普通拖快捷方式不多一行字。 -->
+                <Border x:Name="DropPill" CornerRadius="999" Padding="10,4"
+                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Background="#D91B1D1F" IsHitTestVisible="False"
+                        Visibility="Collapsed">
+                    <TextBlock x:Name="DropPillText" FontSize="11" TextWrapping="Wrap"
+                               TextAlignment="Center" Foreground="#FFFFFF" />
+                </Border>
+
+                <!-- 收进来之后 3 秒的轻提示：一句结果，不打断，不弹窗 -->
+                <Border x:Name="Toast" CornerRadius="999" Padding="11,5"
+                        HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,9"
+                        Background="#E61B1D1F" IsHitTestVisible="False" Opacity="0"
+                        Visibility="Collapsed">
+                    <TextBlock x:Name="ToastText" FontSize="11" TextWrapping="Wrap"
+                               TextAlignment="Center" Foreground="#FFFFFF" />
+                </Border>
+
+                <!-- 右下角：拖动可整体缩放，悬停才出现 -->
+                <Border x:Name="ResizeGrip" Width="20" Height="20"
+                        HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                        Margin="0,0,4,4" Background="Transparent"
+                        Cursor="SizeNWSE" Opacity="0" IsHitTestVisible="False">
+                    <Path x:Name="GripPath"
+                          Stroke="#70FFFFFF" StrokeThickness="1.4"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          Data="M 5,16 L 16,5 M 10,16 L 16,10 M 15,16 L 16,15" />
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- 收纳区名称：面板正下方，10.5px，字距不加。
+             左右只留 8：窄面板（现在一列才 64 宽）以前按 22 留，文字区只剩 20，
+             「远程」两个字都会被切成「远…」。 -->
+        <Grid Grid.Row="1" Margin="8,1,8,3">
+            <!-- 很透的时候垫一层偏移 0.9px 的暗色同名文字当对比边（不是投影特效） -->
+            <TextBlock x:Name="TitleHalo"
+                       TextAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
+                       VerticalAlignment="Center"
+                       FontSize="10.5"
+                       Foreground="#59000000"
+                       IsHitTestVisible="False"
+                       Visibility="Collapsed">
+                <TextBlock.RenderTransform>
+                    <TranslateTransform X="0.9" Y="0.9" />
+                </TextBlock.RenderTransform>
+            </TextBlock>
+
+            <TextBlock x:Name="TitleText"
+                       HorizontalAlignment="Stretch"
+                       VerticalAlignment="Center"
+                       TextAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
+                       FontSize="10.5"
+                       Foreground="#FFFFFF"
+                       IsHitTestVisible="False" />
+        </Grid>
+    </Grid>
+</Window>
