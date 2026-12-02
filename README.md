@@ -27,7 +27,7 @@ ZhuoNa 走的是另一条路：**面板就是桌面自己的一层**——它挂
 
 ## 使用
 
-1. 下载 `ZhuoNa-<版本>-win-x64.zip`，解压到任意目录（不用安装）。
+1. 到 [Releases](https://github.com/RayY159/ZhuoNa/releases/latest) 下载最新的 `ZhuoNa-<版本>-win-x64.zip`，解压到任意目录（不用安装）。
 2. 双击 `ZhuoNa.exe`。托盘出现图标，桌面右上角出现一个收纳区。
 3. 从桌面把快捷方式拖进面板。
 
